@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMI Calculator — Loan & EMI Breakdown</title>
+<meta name="description" content="Free EMI calculator. Calculate your monthly loan installment, total interest, and full amortization schedule instantly.">
+<style>
+  :root {
+    --ink: #1a1d17;
+    --paper: #f5f2e8;
+    --paper-raised: #fbf9f1;
+    --rule: #c9c3ab;
+    --accent: #4a5d3a;
+    --accent-soft: #e8ebe0;
+    --danger: #8b3a2e;
+    --mono: 'Courier New', Courier, monospace;
+    --serif: Georgia, 'Times New Roman', serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    line-height: 1.5;
+    padding: 0;
+  }
+
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header {
+    border-bottom: 3px double var(--ink);
+    padding-bottom: 18px;
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  header h1 {
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    margin: 0;
+  }
+
+  header .ledger-no {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--rule);
+    letter-spacing: 1px;
+  }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: #5a5648;
+    margin: -22px 0 36px;
+    letter-spacing: 0.3px;
+  }
+
+  .panel {
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    padding: 32px;
+    margin-bottom: 28px;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 600px) {
+    .field-row { grid-template-columns: 1fr; gap: 18px; }
+  }
+
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #5a5648;
+    margin-bottom: 8px;
+  }
+
+  .field label .live-val {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .field input[type="number"] {
+    width: 100%;
+    font-family: var(--serif);
+    font-size: 22px;
+    padding: 10px 4px;
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .field input[type="number"]:focus {
+    outline: none;
+    border-bottom-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .field input[type="range"] {
+    width: 100%;
+    margin-top: 10px;
+    accent-color: var(--accent);
+  }
+
+  .result-band {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 36px 32px;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .result-band .label {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #b8b39f;
+    margin-bottom: 10px;
+  }
+
+  .result-band .amount {
+    font-size: 52px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-band .amount .currency {
+    font-size: 28px;
+    color: #b8b39f;
+    margin-right: 4px;
+  }
+
+  .breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin-bottom: 28px;
+  }
+
+  @media (max-width: 600px) {
+    .breakdown { grid-template-columns: 1fr; }
+  }
+
+  .breakdown .cell {
+    background: var(--paper-raised);
+    padding: 22px 20px;
+  }
+
+  .breakdown .cell .k {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #5a5648;
+    margin-bottom: 8px;
+  }
+
+  .breakdown .cell .v {
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .breakdown .cell.principal .v { color: var(--accent); }
+  .breakdown .cell.interest .v { color: var(--danger); }
+
+  .schedule-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--ink);
+    user-select: none;
+  }
+
+  .schedule-toggle .arrow {
+    transition: transform 0.2s ease;
+    font-size: 12px;
+  }
+
+  .schedule-toggle.open .arrow { transform: rotate(180deg); }
+
+  #scheduleWrap {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.3s ease;
+  }
+
+  .schedule-table-holder {
+    max-height: 420px;
+    overflow-y: auto;
+    margin-top: 18px;
+    border: 1px solid var(--rule);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--ink);
+    color: var(--paper);
+    text-align: right;
+    padding: 10px 14px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 11px;
+  }
+
+  thead th:first-child { text-align: left; }
+
+  tbody td {
+    text-align: right;
+    padding: 8px 14px;
+    border-bottom: 1px solid #e3dfd0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody td:first-child {
+    text-align: left;
+    color: #5a5648;
+  }
+
+  tbody tr:nth-child(even) { background: rgba(0,0,0,0.02); }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 3px double var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .footer-identity {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: #3a3829;
+  }
+
+  .footer-identity a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .built-for-btn {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--paper) !important;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    padding: 12px 20px;
+    text-decoration: none;
+    border: 1px solid var(--ink);
+    transition: background 0.15s ease;
+  }
+
+  .built-for-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .note {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #8a8572;
+    text-align: center;
+    margin-top: 28px;
+    letter-spacing: 0.3px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>EMI Calculator</h1>
+    <span class="ledger-no">FORM No. 01 — LOAN SCHEDULE</span>
+  </header>
+  <p class="subtitle">— enter your loan amount, interest rate, and tenure to see your exact monthly installment —</p>
+
+  <div class="panel">
+    <div class="field-row">
+      <div class="field">
+        <label for="principal">Loan amount <span class="live-val" id="principalVal">₹5,00,000</span></label>
+        <input type="number" id="principal" value="500000" min="1000" step="1000">
+        <input type="range" id="principalRange" min="10000" max="10000000" step="5000" value="500000">
+      </div>
+      <div class="field">
+        <label for="rate">Annual interest rate <span class="live-val" id="rateVal">8.5%</span></label>
+        <input type="number" id="rate" value="8.5" min="0.1" max="36" step="0.1">
+        <input type="range" id="rateRange" min="1" max="24" step="0.1" value="8.5">
+      </div>
+    </div>
+    <div class="field-row" style="margin-bottom: 0;">
+      <div class="field">
+        <label for="tenure">Loan tenure (years) <span class="live-val" id="tenureVal">5 yrs</span></label>
+        <input type="number" id="tenure" value="5" min="1" max="30" step="1">
+        <input type="range" id="tenureRange" min="1" max="30" step="1" value="5">
+      </div>
+      <div class="field">
+        <label for="currency">Currency symbol</label>
+        <select id="currency" style="width:100%; font-family: var(--serif); font-size: 22px; padding: 10px 4px; border: none; border-bottom: 2px solid var(--ink); background: transparent; color: var(--ink);">
+          <option value="₹" selected>₹ — Indian Rupee</option>
+          <option value="$">$ — US Dollar</option>
+          <option value="€">€ — Euro</option>
+          <option value="£">£ — British Pound</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-band">
+    <div class="label">Monthly EMI</div>
+    <div class="amount"><span class="currency" id="curSym1">₹</span><span id="emiResult">10,310</span></div>
+  </div>
+
+  <div class="breakdown">
+    <div class="cell principal">
+      <div class="k">Principal amount</div>
+      <div class="v" id="principalOut">₹5,00,000</div>
+    </div>
+    <div class="cell interest">
+      <div class="k">Total interest payable</div>
+      <div class="v" id="interestOut">₹1,18,600</div>
+    </div>
+    <div class="cell total">
+      <div class="k">Total payment</div>
+      <div class="v" id="totalOut">₹6,18,600</div>
+    </div>
+  </div>
+
+  <div class="schedule-toggle" id="scheduleToggle">
+    <span>View full amortization schedule</span>
+    <span class="arrow">▾</span>
+  </div>
+  <div id="scheduleWrap">
+    <div class="schedule-table-holder">
+      <table>
+        <thead>
+          <tr><th>Month</th><th>EMI</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="note">Calculations use the standard reducing-balance EMI formula. For reference only — confirm exact figures with your lender.</p>
+
+  <footer>
+    <div class="footer-identity">
+      Vasanth Kumar K<br>
+      <a href="mailto:Vasanthkumark25@gmail.com">Vasanthkumark25@gmail.com</a>
+    </div>
+    <a class="built-for-btn" href="https://digitalheroesco.com" target="_blank" rel="noopener">Built for Digital Heroes</a>
+  </footer>
+
+</div>
+
+<script>
+  const principalInput = document.getElementById('principal');
+  const principalRange = document.getElementById('principalRange');
+  const rateInput = document.getElementById('rate');
+  const rateRange = document.getElementById('rateRange');
+  const tenureInput = document.getElementById('tenure');
+  const tenureRange = document.getElementById('tenureRange');
+  const currencySelect = document.getElementById('currency');
+
+  const principalVal = document.getElementById('principalVal');
+  const rateVal = document.getElementById('rateVal');
+  const tenureVal = document.getElementById('tenureVal');
+
+  const emiResult = document.getElementById('emiResult');
+  const curSym1 = document.getElementById('curSym1');
+  const principalOut = document.getElementById('principalOut');
+  const interestOut = document.getElementById('interestOut');
+  const totalOut = document.getElementById('totalOut');
+  const scheduleBody = document.getElementById('scheduleBody');
+  const scheduleToggle = document.getElementById('scheduleToggle');
+  const scheduleWrap = document.getElementById('scheduleWrap');
+
+  function fmt(num, currency) {
+    if (currency === '₹') {
+      return currency + Math.round(num).toLocaleString('en-IN');
+    }
+    return currency + Math.round(num).toLocaleString('en-US');
+  }
+
+  function calculate() {
+    const P = parseFloat(principalInput.value) || 0;
+    const annualRate = parseFloat(rateInput.value) || 0;
+    const years = parseFloat(tenureInput.value) || 0;
+    const currency = currencySelect.value;
+
+    const r = annualRate / 12 / 100;
+    const n = Math.round(years * 12);
+
+    let emi = 0;
+    if (r === 0) {
+      emi = n > 0 ? P / n : 0;
+    } else if (n > 0) {
+      emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    }
+
+    const totalPayment = emi * n;
+    const totalInterest = totalPayment - P;
+
+    emiResult.textContent = Math.round(emi).toLocaleString(currency === '₹' ? 'en-IN' : 'en-US');
+    curSym1.textContent = currency;
+    principalOut.textContent = fmt(P, currency);
+    interestOut.textContent = fmt(totalInterest > 0 ? totalInterest : 0, currency);
+    totalOut.textContent = fmt(totalPayment > 0 ? totalPayment : 0, currency);
+
+    principalVal.textContent = fmt(P, currency);
+    rateVal.textContent = annualRate + '%';
+    tenureVal.textContent = years + (years === 1 ? ' yr' : ' yrs');
+
+    buildSchedule(P, r, n, emi, currency);
+  }
+
+  function buildSchedule(P, r, n, emi, currency) {
+    let balance = P;
+    let rows = '';
+    for (let m = 1; m <= n; m++) {
+      const interestPart = balance * r;
+      let principalPart = emi - interestPart;
+      if (m === n) {
+        principalPart = balance;
+        emi = principalPart + interestPart;
+      }
+      balance = Math.max(balance - principalPart, 0);
+      rows += `<tr>
+        <td>${m}</td>
+        <td>${fmt(emi, currency)}</td>
+        <td>${fmt(principalPart, currency)}</td>
+        <td>${fmt(interestPart, currency)}</td>
+        <td>${fmt(balance, currency)}</td>
+      </tr>`;
+    }
+    scheduleBody.innerHTML = rows || '<tr><td colspan="5">Enter valid loan details to see schedule.</td></tr>';
+  }
+
+  function syncFromInput(input, range) {
+    range.value = input.value;
+    calculate();
+  }
+  function syncFromRange(input, range) {
+    input.value = range.value;
+    calculate();
+  }
+
+  principalInput.addEventListener('input', () => syncFromInput(principalInput, principalRange));
+  principalRange.addEventListener('input', () => syncFromRange(principalInput, principalRange));
+  rateInput.addEventListener('input', () => syncFromInput(rateInput, rateRange));
+  rateRange.addEventListener('input', () => syncFromRange(rateInput, rateRange));
+  tenureInput.addEventListener('input', () => syncFromInput(tenureInput, tenureRange));
+  tenureRange.addEventListener('input', () => syncFromRange(tenureInput, tenureRange));
+  currencySelect.addEventListener('change', calculate);
+
+  scheduleToggle.addEventListener('click', () => {
+    const isOpen = scheduleToggle.classList.toggle('open');
+    scheduleWrap.style.maxHeight = isOpen ? '500px' : '0';
+  });
+
+  calculate();
+</script>
+</body>
+</html>
